@@ -10,6 +10,9 @@ use crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
 /// Columns per bar, followed by a one column gap.
 const BAR_WIDTH: u16 = 2;
 
+/// Fills at or below this fraction of a cell are drawn as empty, hiding faint noise.
+const CUTOFF: f32 = 0.0625;
+
 /// How many bars fit across `cols` columns.
 pub const fn bar_count(cols: u16) -> u16 {
   cols / (BAR_WIDTH + 1)
@@ -24,8 +27,8 @@ fn cell_glyph(level: f32, row: u16, rows: u16) -> char {
   let filled = cells - f32::from(row);
 
   match filled {
-    ..=0.0 => ' ',
-    0.0..=0.125 => '▁',
+    ..=CUTOFF => ' ',
+    CUTOFF..=0.125 => '▁',
     0.125..=0.250 => '▂',
     0.250..=0.375 => '▃',
     0.375..=0.500 => '▄',
@@ -36,21 +39,48 @@ fn cell_glyph(level: f32, row: u16, rows: u16) -> char {
   }
 }
 
-/// Draws one whole frame. Every bar cell is rewritten, so no clear is needed.
+/// What is currently on screen, so unchanged cells can be skipped.
+#[derive(Default)]
+pub struct Screen {
+  cells: Vec<char>,
+}
+
+impl Screen {
+  /// Forgets everything. Call this after clearing the terminal.
+  pub fn reset(&mut self) {
+    self.cells.clear();
+  }
+
+  /// Records `glyph` at `index` and returns whether it needs to be written.
+  fn update(&mut self, index: usize, glyph: char) -> bool {
+    if index >= self.cells.len() {
+      self.cells.resize(index + 1, '\0');
+    }
+    self
+      .cells
+      .get_mut(index)
+      .is_some_and(|c| std::mem::replace(c, glyph) != glyph)
+  }
+}
+
+/// Draws one frame, writing only the cells that `screen` reports as changed.
 ///
 /// # Errors
 ///
 /// Returns an error if writing to the terminal fails.
-pub fn draw(out: &mut impl Write, levels: &[f32], rows: u16) -> Result<()> {
+pub fn draw(out: &mut impl Write, screen: &mut Screen, levels: &[f32], rows: u16) -> Result<()> {
   queue!(out, BeginSynchronizedUpdate)?;
   for row in 0..rows {
-    queue!(out, MoveTo(0, rows - 1 - row))?;
-    for &level in levels {
+    for (bar, &level) in (0u16..).zip(levels) {
       let glyph = cell_glyph(level, row, rows);
+      let index = usize::from(row) * levels.len() + usize::from(bar);
+      if !screen.update(index, glyph) {
+        continue;
+      }
+      queue!(out, MoveTo(bar * (BAR_WIDTH + 1), rows - 1 - row))?;
       for _ in 0..BAR_WIDTH {
         queue!(out, Print(glyph))?;
       }
-      queue!(out, Print(' '))?;
     }
   }
   queue!(out, EndSynchronizedUpdate)?;
@@ -62,8 +92,19 @@ mod tests {
   use super::*;
 
   #[test]
+  fn screen_reports_only_changes() {
+    let mut screen = Screen::default();
+    assert!(screen.update(3, '█'));
+    assert!(!screen.update(3, '█'));
+    assert!(screen.update(3, ' '));
+    screen.reset();
+    assert!(screen.update(3, ' '));
+  }
+
+  #[test]
   fn glyph_matches_fill() {
     assert_eq!(cell_glyph(0.0, 0, 4), ' ');
+    assert_eq!(cell_glyph(0.01, 0, 4), ' ');
     assert_eq!(cell_glyph(1.0, 3, 4), '█');
     // 0.625 of 4 rows is two and a half cells.
     assert_eq!(cell_glyph(0.625, 1, 4), '█');

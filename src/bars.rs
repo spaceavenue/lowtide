@@ -1,7 +1,4 @@
 //! Turns FFT output into bars on screen.
-#![allow(clippy::cast_precision_loss)]
-#![allow(clippy::cast_possible_truncation)]
-#![allow(clippy::cast_sign_loss)]
 
 /// Returns `num_bars + 1` frequencies in Hz, rising from `low_hz` to `high_hz`. Bar `i` covers the
 /// range `edges[i]..edges[i + 1]`.
@@ -24,23 +21,29 @@ pub fn band_edges(num_bars: usize, low_hz: f32, high_hz: f32) -> Vec<f32> {
 
 /// Moves edges up where needed so that every bar is at least `bin_hz` wide, and no two bars end up
 /// reading the same FFT bin.
-pub fn separate_edges(_edges: &mut [f32], _bin_hz: f32) {
-  // TODO
+pub fn separate_edges(edges: &mut [f32], bin_hz: f32) {
+  let mut floor = 0.0f32;
+  for edge in edges {
+    *edge = edge.max(floor);
+    floor = *edge + bin_hz;
+  }
 }
 
-/// Averages the FFT magnitudes that fall inside each bar's frequency range.
-/// `magnitudes[k]` is the strength at `k * bin_hz`.
+/// Averages the FFT magnitudes that fall inside each bar's frequency range. `magnitudes[k]` is the
+/// strength at `k * bin_hz`.
 pub fn bar_levels(magnitudes: &[f32], bin_hz: f32, edges: &[f32]) -> Vec<f32> {
   edges
     .windows(2)
     .map(|edge| {
+      let high = edge.get(1).copied().unwrap_or(0.0);
       let last = magnitudes.len().saturating_sub(1);
       let start = ((edge.first().unwrap_or(&0.0f32) / bin_hz) as usize).min(last);
       // narrow bass bars can be thinner than one bin. always take at least one
       let end = ((edge.get(1).unwrap_or(&0.0f32) / bin_hz) as usize).clamp(start + 1, last + 1);
-      magnitudes
+      let mean = magnitudes
         .get(start..end)
-        .map_or(0.0, |bins| bins.iter().sum::<f32>() / bins.len() as f32)
+        .map_or(0.0, |bins| bins.iter().sum::<f32>() / bins.len() as f32);
+      mean * (high / 1000.0).powf(0.85) // treble bias
     })
     .collect()
 }

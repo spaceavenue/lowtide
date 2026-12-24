@@ -1,7 +1,7 @@
 [package]
 name = "lowtide"
 description = "An audio visualizer"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2024"
 rust-version = "1.100"
 license = "MIT"
@@ -27,6 +27,9 @@ panic = "abort"
 pedantic = { level = "deny", priority = -1 }
 nursery = { level = "deny", priority = -1 }
 cast_precision_loss = "allow"
+cast_possible_truncation = "allow"
+cast_sign_loss = "allow"
+
 # no panic
 unwrap_used = "deny"
 expect_used = "deny"

@@ -9,8 +9,8 @@ pub trait AudioSource {
   /// Samples per second.
   fn sample_rate(&self) -> u32;
 
-  /// Fills `window` with the most recent samples, oldest first.
-  /// Must not wait for new audio, so drawing never stalls.
+  /// Fills `window` with the most recent samples, oldest first. Must not wait for new audio, so
+  /// drawing never stalls.
   ///
   /// # Errors
   ///
@@ -19,11 +19,13 @@ pub trait AudioSource {
 }
 
 /// A tone sweeping up and down, for trying things out without real audio.
+#[allow(dead_code)]
 pub struct TestTone {
   start: Instant,
 }
 
 impl TestTone {
+  #[allow(dead_code)]
   pub fn new() -> Self {
     Self {
       start: Instant::now(),

@@ -1,13 +1,10 @@
 //! Turns audio samples into frequency magnitudes.
-#![allow(clippy::cast_precision_loss)]
 
 use std::f32::consts::TAU;
 use std::sync::Arc;
 
 use realfft::num_complex::Complex;
 use realfft::{RealFftPlanner, RealToComplex};
-
-const FLOOR_DB: f32 = -40.0;
 
 pub struct Spectrum {
   fft: Arc<dyn RealToComplex<f32>>,
@@ -58,11 +55,6 @@ impl Spectrum {
   }
 }
 
-/// Converts a magnitude (0.0 is silence, 1.0 is full volume) to a bar height from 0.0 to 1.0.
-pub fn to_level(magnitude: f32) -> f32 {
-  (20.0f32.mul_add(magnitude.log10(), -FLOOR_DB) / (-FLOOR_DB)).clamp(0.0, 1.0)
-}
-
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -79,13 +71,5 @@ mod tests {
       .enumerate()
       .max_by(|a, b| a.1.total_cmp(b.1));
     assert!(peak.is_some_and(|(bin, m)| bin == 40 && (m - 1.0).abs() < 0.01));
-  }
-
-  #[test]
-  fn quiet_sounds_stay_visible() {
-    assert!(to_level(0.0) <= 0.0);
-    assert!(to_level(1.0) >= 1.0);
-    // 1% of full volume should still be a clearly visible bar.
-    assert!(to_level(0.01) > 0.2);
   }
 }

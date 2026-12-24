@@ -20,14 +20,14 @@ fn pkgconfig(args: &[&str]) -> Result<Vec<String>, String> {
 }
 
 fn main() -> Result<(), String> {
-  println!("cargo::rerun-if-changed=src/shim.c");
-  println!("cargo::rerun-if-changed=src/shim.h");
+  println!("cargo::rerun-if-changed=src/audio/shim.c");
+  println!("cargo::rerun-if-changed=src/audio/shim.h");
 
   let cflags = pkgconfig(&["--cflags", "libpipewire-0.3"])?;
   let libs = pkgconfig(&["--libs", "libpipewire-0.3"])?;
 
   let mut build = cc::Build::new();
-  build.file("src/shim.c");
+  build.file("src/audio/shim.c");
 
   for flag in cflags {
     if let Some(dir) = flag.strip_prefix("-I")

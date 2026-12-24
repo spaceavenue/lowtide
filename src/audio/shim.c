@@ -12,6 +12,7 @@ struct lt_capture {
   void *user;
   struct pw_stream *stream;
   int failed;
+  uint32_t rate;
 };
 
 static void on_quit(void *data, uint64_t count) {
@@ -68,8 +69,10 @@ static int connect_stream(struct lt_capture *c) {
   uint8_t buffer[1024];
   struct spa_pod_builder builder = SPA_POD_BUILDER_INIT(buffer, sizeof(buffer));
   struct spa_audio_info_raw info =
-      SPA_AUDIO_INFO_RAW_INIT(.format = SPA_AUDIO_FORMAT_F32, .rate = 48000,
-                              .channels = 1);
+      SPA_AUDIO_INFO_RAW_INIT(.format = SPA_AUDIO_FORMAT_F32, .rate = c->rate,
+                              .channels = 2,
+                              .position = {SPA_AUDIO_CHANNEL_FL,
+                                           SPA_AUDIO_CHANNEL_FR});
   const struct spa_pod *params[1];
   params[0] = spa_format_audio_raw_build(&builder, SPA_PARAM_EnumFormat, &info);
 
@@ -78,13 +81,15 @@ static int connect_stream(struct lt_capture *c) {
       PW_STREAM_FLAG_AUTOCONNECT | PW_STREAM_FLAG_MAP_BUFFERS, params, 1);
 }
 
-struct lt_capture *lt_capture_new(lt_samples_fn on_samples, void *user) {
+struct lt_capture *lt_capture_new(lt_samples_fn on_samples, void *user,
+                                  uint32_t rate) {
   struct lt_capture *c = calloc(1, sizeof *c);
   if (c == NULL) {
     return NULL;
   }
   c->on_samples = on_samples;
   c->user = user;
+  c->rate = rate;
 
   pw_init(NULL, NULL);
   c->loop = pw_main_loop_new(NULL);

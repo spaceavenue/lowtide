@@ -20,8 +20,8 @@ pub const fn bar_count(cols: u16) -> u16 {
 
 /// Returns the character for one cell of a bar.
 ///
-/// `level` is the bar's height from 0.0 to 1.0, `row` counts up from the
-/// bottom (0 is the lowest row) and `rows` is the screen height.
+/// `level` is the bar's height from 0.0 to 1.0, `row` counts up from the bottom (0 is the lowest
+/// row) and `rows` is the screen height.
 fn cell_glyph(level: f32, row: u16, rows: u16) -> char {
   let cells = level * f32::from(rows);
   let filled = cells - f32::from(row);

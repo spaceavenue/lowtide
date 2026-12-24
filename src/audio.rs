@@ -1,21 +1,38 @@
 //! Where audio samples come from.
 
+pub mod pipewire;
+
 use std::collections::VecDeque;
 use std::f32::consts::TAU;
 use std::time::Instant;
 
-/// Anything that can supply mono audio, with samples from -1.0 to 1.0.
+/// Anything that can supply stereo audio, with samples from -1.0 to 1.0.
 pub trait AudioSource {
   /// Samples per second.
   fn sample_rate(&self) -> u32;
 
-  /// Fills `window` with the most recent samples, oldest first. Must not wait for new audio, so
-  /// drawing never stalls.
+  /// Fills `left` and `right`, which are the same length, with the most recent samples, oldest
+  /// first. Must not wait for new audio, so drawing never stalls.
   ///
   /// # Errors
   ///
   /// Returns an error if the source has stopped working.
-  fn latest(&mut self, window: &mut [f32]) -> anyhow::Result<()>;
+  fn latest(&mut self, left: &mut [f32], right: &mut [f32]) -> anyhow::Result<()>;
+}
+
+/// Splits `interleaved` samples (left, right, left, right, ...) into one slice per channel.
+pub fn deinterleave(interleaved: &[f32], left: &mut [f32], right: &mut [f32]) {
+  interleaved
+    .as_chunks::<2>()
+    .0
+    .iter()
+    .zip(left.iter_mut())
+    .zip(right.iter_mut())
+    .for_each(|((pair, left), right)| {
+      let &[l, r] = pair;
+      *left = l;
+      *right = r;
+    });
 }
 
 /// A tone sweeping up and down, for trying things out without real audio.
@@ -38,13 +55,16 @@ impl AudioSource for TestTone {
     48_000
   }
 
-  fn latest(&mut self, window: &mut [f32]) -> anyhow::Result<()> {
+  fn latest(&mut self, left: &mut [f32], right: &mut [f32]) -> anyhow::Result<()> {
     // 100 Hz to 6.4 kHz, moving evenly in octaves.
     let seconds = self.start.elapsed().as_secs_f32();
     let hz = 100.0 * (seconds * 0.5).sin().mul_add(3.0, 3.0).exp2();
     let rate = self.sample_rate() as f32;
-    for (i, sample) in window.iter_mut().enumerate() {
+    for (i, sample) in left.iter_mut().enumerate() {
       *sample = (TAU * hz * i as f32 / rate).sin();
+    }
+    for (out, &sample) in right.iter_mut().zip(left.iter()) {
+      *out = sample;
     }
     Ok(())
   }
@@ -95,6 +115,14 @@ mod tests {
 
   fn contents(history: &History) -> Vec<f32> {
     history.samples.iter().copied().collect()
+  }
+
+  #[test]
+  fn channels_are_split() {
+    let (mut left, mut right) = ([0.0; 3], [0.0; 3]);
+    deinterleave(&[1.0, -1.0, 2.0, -2.0, 3.0, -3.0], &mut left, &mut right);
+    assert_eq!(left, [1.0, 2.0, 3.0]);
+    assert_eq!(right, [-1.0, -2.0, -3.0]);
   }
 
   #[test]

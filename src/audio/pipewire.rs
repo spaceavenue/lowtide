@@ -7,7 +7,7 @@ use std::thread::JoinHandle;
 
 use anyhow::{Context, Result, bail};
 
-use crate::source::{AudioSource, History};
+use crate::audio::{AudioSource, History, deinterleave};
 
 #[repr(C)]
 struct LtCapture {
@@ -15,7 +15,7 @@ struct LtCapture {
 }
 
 #[derive(Clone, Copy)]
-pub struct Handle(NonNull<LtCapture>);
+struct Handle(NonNull<LtCapture>);
 
 impl Handle {
   fn run(self) {
@@ -28,7 +28,7 @@ unsafe impl Send for Handle {}
 type SamplesFn = unsafe extern "C" fn(*const f32, usize, *mut c_void);
 
 unsafe extern "C" {
-  fn lt_capture_new(on_samples: SamplesFn, user: *mut c_void) -> *mut LtCapture;
+  fn lt_capture_new(on_samples: SamplesFn, user: *mut c_void, rate: u32) -> *mut LtCapture;
   fn lt_capture_run(c: *mut LtCapture) -> c_int;
   fn lt_capture_quit(c: *mut LtCapture);
   fn lt_capture_free(c: *mut LtCapture);
@@ -47,15 +47,19 @@ pub struct PipeWire {
   lt_capture: *mut LtCapture,
   thread: Option<JoinHandle<()>>,
   history: Arc<Mutex<History>>,
+  frames: Vec<f32>,
+  sample_rate: u32,
 }
 
 impl PipeWire {
-  pub fn new(len: usize) -> Result<Self> {
-    let history = Arc::new(Mutex::new(History::new(len)));
+  /// Starts capturing, keeping the last `len` samples of each channel.
+  pub fn new(len: usize, sample_rate: u32) -> Result<Self> {
+    let history = Arc::new(Mutex::new(History::new(len * 2)));
     let lt_capture = unsafe {
       lt_capture_new(
         on_samples,
         Arc::as_ptr(&history).cast::<c_void>().cast_mut(),
+        sample_rate,
       )
     };
 
@@ -66,16 +70,18 @@ impl PipeWire {
       lt_capture,
       thread,
       history,
+      frames: vec![0.0; len * 2],
+      sample_rate,
     })
   }
 }
 
 impl AudioSource for PipeWire {
   fn sample_rate(&self) -> u32 {
-    48_000
+    self.sample_rate
   }
 
-  fn latest(&mut self, window: &mut [f32]) -> Result<()> {
+  fn latest(&mut self, left: &mut [f32], right: &mut [f32]) -> Result<()> {
     if let Some(thread) = &self.thread {
       if thread.is_finished() {
         bail!("thread already finished");
@@ -84,7 +90,8 @@ impl AudioSource for PipeWire {
         .history
         .lock()
         .unwrap_or_else(PoisonError::into_inner)
-        .copy_to(window);
+        .copy_to(&mut self.frames);
+      deinterleave(&self.frames, left, right);
     }
     Ok(())
   }

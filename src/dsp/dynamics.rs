@@ -1,7 +1,5 @@
 //! Dynamic bar behaviour: automatic sensitivity and smoothing.
 
-const NOISE_REDUCTION: f32 = 0.77;
-const FPS: f32 = 60.0;
 const MAX_GAIN: f32 = 1000.0;
 const SILENCE: f32 = 0.000_1;
 
@@ -14,6 +12,8 @@ struct Bar {
 }
 
 pub struct Dynamics {
+  fps: f32,
+  noise_reduction: f32,
   gain: f32,
   starting: bool,
   bars: Vec<Bar>,
@@ -21,8 +21,10 @@ pub struct Dynamics {
 }
 
 impl Dynamics {
-  pub const fn new() -> Self {
+  pub const fn new(fps: f32, noise_reduction: f32) -> Self {
     Self {
+      fps,
+      noise_reduction,
       gain: 1.0,
       starting: true,
       bars: Vec::new(),
@@ -32,9 +34,9 @@ impl Dynamics {
 
   /// Takes this frame's bar magnitudes and returns the heights to draw.
   pub fn apply(&mut self, magnitudes: &[f32]) -> &[f32] {
-    let rate = 66.0 / FPS;
-    let gravity = rate.powf(2.5) * 2.0 / NOISE_REDUCTION;
-    let keep = NOISE_REDUCTION / rate.powf(0.1);
+    let rate = 66.0 / self.fps;
+    let gravity = rate.powf(2.5) * 2.0 / self.noise_reduction;
+    let keep = self.noise_reduction / rate.powf(0.1);
     let mut overshoot = false;
 
     self.bars.resize(magnitudes.len(), Bar::default());
@@ -80,7 +82,7 @@ mod tests {
 
   #[test]
   fn gain_rises_for_quiet_audio() {
-    let mut dynamics = Dynamics::new();
+    let mut dynamics = Dynamics::new(60.0, 0.77);
     for _ in 0..600 {
       dynamics.apply(&[0.01]);
     }

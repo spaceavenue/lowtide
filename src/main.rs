@@ -1,42 +1,32 @@
-use std::time::Duration;
+mod audio;
+mod config;
+mod dsp;
+mod ui;
+
+use std::time::Instant;
 
 use crossterm::event::{self, Event, KeyCode, KeyModifiers};
 use crossterm::execute;
 use crossterm::terminal::{Clear, ClearType, size};
 
-use crate::source::AudioSource;
-
-mod bars;
-mod dynamics;
-mod pipewire;
-mod render;
-mod source;
-mod spectrum;
-mod terminal;
-
-const FRAME: Duration = Duration::from_millis(16);
-const FFT_SIZE: usize = 4096;
+use crate::config::Config;
+use crate::dsp::Processor;
+use crate::ui::{render, terminal};
 
 fn main() -> anyhow::Result<()> {
+  let config = Config::default();
   let mut out = terminal::init()?;
-  // let mut source = source::TestTone::new();
-  let mut source = pipewire::PipeWire::new(FFT_SIZE)?;
-  let mut samples = vec![0.0; FFT_SIZE];
   let mut screen = render::Screen::default();
-  let mut dynamics = dynamics::Dynamics::new();
-  let mut spectrum = spectrum::Spectrum::new(FFT_SIZE);
+  let mut processor = Processor::new(&config)?;
 
   loop {
+    let deadline = Instant::now() + config.frame();
     let (cols, rows) = size()?;
-    source.latest(&mut samples)?;
-    let magnitudes = spectrum.process(&samples);
-    let bin_hz = source.sample_rate() as f32 / FFT_SIZE as f32;
-    let mut edges = bars::band_edges(usize::from(render::bar_count(cols)), 50.0, 10_000.0);
-    bars::separate_edges(&mut edges, bin_hz);
-    let levels = dynamics.apply(&bars::bar_levels(magnitudes, bin_hz, &edges));
+    let levels = processor.process(usize::from(render::bar_count(cols) / 2))?;
     render::draw(&mut *out, &mut screen, levels, rows)?;
 
-    if event::poll(FRAME)? {
+    // handle input until the frame is over. done so key presses don't speed up the animation
+    while event::poll(deadline.saturating_duration_since(Instant::now()))? {
       match event::read()? {
         Event::Key(key)
           if key.code == KeyCode::Char('q')
@@ -50,6 +40,9 @@ fn main() -> anyhow::Result<()> {
           screen.reset();
         },
         _ => {},
+      }
+      if Instant::now() >= deadline {
+        break;
       }
     }
   }

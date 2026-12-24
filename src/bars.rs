@@ -3,8 +3,8 @@
 #![allow(clippy::cast_possible_truncation)]
 #![allow(clippy::cast_sign_loss)]
 
-/// Returns `num_bars + 1` frequencies in Hz, rising from `low_hz` to `high_hz`.
-/// Bar `i` covers the range `edges[i]..edges[i + 1]`.
+/// Returns `num_bars + 1` frequencies in Hz, rising from `low_hz` to `high_hz`. Bar `i` covers the
+/// range `edges[i]..edges[i + 1]`.
 ///
 /// Expects `num_bars > 0` and `0 < low_hz < high_hz`.
 pub fn band_edges(num_bars: usize, low_hz: f32, high_hz: f32) -> Vec<f32> {
@@ -20,6 +20,12 @@ pub fn band_edges(num_bars: usize, low_hz: f32, high_hz: f32) -> Vec<f32> {
       high_hz * 10.0f32.powf(bar_dist_coeff)
     })
     .collect::<Vec<f32>>()
+}
+
+/// Moves edges up where needed so that every bar is at least `bin_hz` wide, and no two bars end up
+/// reading the same FFT bin.
+pub fn separate_edges(_edges: &mut [f32], _bin_hz: f32) {
+  // TODO
 }
 
 /// Averages the FFT magnitudes that fall inside each bar's frequency range.
@@ -42,6 +48,13 @@ pub fn bar_levels(magnitudes: &[f32], bin_hz: f32, edges: &[f32]) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
   use super::*;
+
+  #[test]
+  fn narrow_bars_are_widened() {
+    let mut edges = [50.0, 54.0, 58.0, 63.0, 200.0];
+    separate_edges(&mut edges, 10.0);
+    assert_eq!(edges, [50.0, 60.0, 70.0, 80.0, 200.0]);
+  }
 
   #[test]
   fn edges_span_range_in_order() {

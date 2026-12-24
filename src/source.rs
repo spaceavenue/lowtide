@@ -2,7 +2,6 @@
 
 use std::collections::VecDeque;
 use std::f32::consts::TAU;
-use std::io::Result;
 use std::time::Instant;
 
 /// Anything that can supply mono audio, with samples from -1.0 to 1.0.
@@ -16,7 +15,7 @@ pub trait AudioSource {
   /// # Errors
   ///
   /// Returns an error if the source has stopped working.
-  fn latest(&mut self, window: &mut [f32]) -> Result<()>;
+  fn latest(&mut self, window: &mut [f32]) -> anyhow::Result<()>;
 }
 
 /// A tone sweeping up and down, for trying things out without real audio.
@@ -37,7 +36,7 @@ impl AudioSource for TestTone {
     48_000
   }
 
-  fn latest(&mut self, window: &mut [f32]) -> Result<()> {
+  fn latest(&mut self, window: &mut [f32]) -> anyhow::Result<()> {
     // 100 Hz to 6.4 kHz, moving evenly in octaves.
     let seconds = self.start.elapsed().as_secs_f32();
     let hz = 100.0 * (seconds * 0.5).sin().mul_add(3.0, 3.0).exp2();

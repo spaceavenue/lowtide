@@ -7,7 +7,7 @@ use std::sync::Arc;
 use realfft::num_complex::Complex;
 use realfft::{RealFftPlanner, RealToComplex};
 
-const FLOOR_DB: f32 = -60.0;
+const FLOOR_DB: f32 = -40.0;
 
 pub struct Spectrum {
   fft: Arc<dyn RealToComplex<f32>>,

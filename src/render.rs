@@ -8,7 +8,7 @@ use crossterm::style::Print;
 use crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
 
 /// Columns per bar, followed by a one column gap.
-const BAR_WIDTH: u16 = 2;
+const BAR_WIDTH: u16 = 4;
 
 /// Fills at or below this fraction of a cell are drawn as empty, hiding faint noise.
 const CUTOFF: f32 = 0.0625;

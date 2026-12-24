@@ -2,10 +2,7 @@
 
 use std::io::{Result, Write};
 
-use crossterm::cursor::MoveTo;
-use crossterm::queue;
-use crossterm::style::Print;
-use crossterm::terminal::{BeginSynchronizedUpdate, EndSynchronizedUpdate};
+use crate::csi;
 
 /// Columns per bar, followed by a one column gap.
 const BAR_WIDTH: u16 = 3;
@@ -69,7 +66,7 @@ impl Screen {
 ///
 /// Returns an error if writing to the terminal fails.
 pub fn draw(out: &mut impl Write, screen: &mut Screen, levels: &[f32], rows: u16) -> Result<()> {
-  queue!(out, BeginSynchronizedUpdate)?;
+  write!(out, csi!("?2026h"))?;
   for row in 0..rows {
     for (bar, &level) in (0u16..).zip(levels) {
       let glyph = cell_glyph(level, row, rows);
@@ -77,13 +74,15 @@ pub fn draw(out: &mut impl Write, screen: &mut Screen, levels: &[f32], rows: u16
       if !screen.update(index, glyph) {
         continue;
       }
-      queue!(out, MoveTo(bar * (BAR_WIDTH + 1), rows - 1 - row))?;
+      let m_col = bar * (BAR_WIDTH + 1) + 1;
+      let m_row = rows - 1 - row + 1;
+      write!(out, csi!("{};{}H"), m_row, m_col)?;
       for _ in 0..BAR_WIDTH {
-        queue!(out, Print(glyph))?;
+        write!(out, "{glyph}")?;
       }
     }
   }
-  queue!(out, EndSynchronizedUpdate)?;
+  write!(out, csi!("?2026l"))?;
   out.flush()
 }
 

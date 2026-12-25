@@ -29,14 +29,14 @@ impl Processor {
   ///
   /// Returns an error if the audio source cannot be set up.
   pub fn new(config: &Config) -> anyhow::Result<Self> {
-    let source = Box::new(PipeWire::new(config.fft_size, config.sample_rate)?);
-    let bin_hz = source.sample_rate() as f32 / config.fft_size as f32;
+    let source = Box::new(PipeWire::new(config.fft_size.get(), config.sample_rate)?);
+    let bin_hz = source.sample_rate() as f32 / config.fft_size.get() as f32;
     Ok(Self {
       source,
-      spectrum: Spectrum::new(config.fft_size),
-      dynamics: Dynamics::new(f32::from(config.fps), config.noise_reduction),
-      left: vec![0.0; config.fft_size],
-      right: vec![0.0; config.fft_size],
+      spectrum: Spectrum::new(config.fft_size.get()),
+      dynamics: Dynamics::new(f32::from(config.fps.get()), config.noise_reduction),
+      left: vec![0.0; config.fft_size.get()],
+      right: vec![0.0; config.fft_size.get()],
       bin_hz,
       low_hz: config.low_hz,
       high_hz: config.high_hz,

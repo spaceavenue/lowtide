@@ -8,20 +8,22 @@ use std::time::Instant;
 
 use anyhow::Result;
 
-use crate::config::Config;
 use crate::dsp::Processor;
+use crate::ui::render::Screen;
 use crate::ui::terminal::{read_input, size};
 use crate::ui::{render, terminal};
 
 fn main() -> Result<()> {
   // before the terminal changes, so --help and errors print normally
-  let config = Config::default();
+  let config = config::load()?;
   let _guard = terminal::init()?;
   let mut out = BufWriter::with_capacity(1 << 16, stdout());
   let mut input = [0u8; 64];
-  let mut screen = render::Screen::default();
+  let mut screen = Screen::default();
   let mut processor = Processor::new(&config)?;
   let mut last_size = (0, 0);
+
+  config.theme.apply_base(&mut out)?;
 
   loop {
     let deadline = Instant::now() + config.frame();
@@ -33,7 +35,7 @@ fn main() -> Result<()> {
     }
     let (cols, rows) = size;
     let levels = processor.process(usize::from(render::bar_count(cols) / 2))?;
-    render::draw(&mut out, &mut screen, levels, rows)?;
+    render::draw(&mut out, &mut screen, levels, rows, &config.theme)?;
 
     while Instant::now() < deadline {
       let read = read_input(

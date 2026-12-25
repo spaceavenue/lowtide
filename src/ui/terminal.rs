@@ -81,7 +81,11 @@ pub fn init() -> Result<DropGuard<Stdout, fn(Stdout)>> {
 }
 
 fn restore_terminal(stdout: &mut Stdout) -> Result<()> {
-  let res = write!(stdout, "{}", concat!(csi!("?1049l"), csi!("?25h")));
+  let res = write!(
+    stdout,
+    "{}",
+    concat!(csi!("0m"), csi!("?1049l"), csi!("?25h"))
+  );
   disable_raw_mode()?;
   stdout.flush()?;
   res?;

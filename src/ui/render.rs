@@ -3,6 +3,7 @@
 use std::io::{Result, Write};
 
 use crate::csi;
+use crate::ui::theme::{BarColor, Theme};
 
 /// Columns per bar, followed by a one column gap.
 const BAR_WIDTH: u16 = 3;
@@ -65,14 +66,29 @@ impl Screen {
 /// # Errors
 ///
 /// Returns an error if writing to the terminal fails.
-pub fn draw(out: &mut impl Write, screen: &mut Screen, levels: &[f32], rows: u16) -> Result<()> {
+pub fn draw(
+  out: &mut impl Write,
+  screen: &mut Screen,
+  levels: &[f32],
+  rows: u16,
+  theme: &Theme,
+) -> Result<()> {
   write!(out, csi!("?2026h"))?;
   for row in 0..rows {
+    let mut c = if let BarColor::Gradient(gradient) = &theme.foreground {
+      let t = f32::from(row) / f32::from((rows - 1).max(1));
+      Some(gradient.sample(t))
+    } else {
+      None
+    };
     for (bar, &level) in (0u16..).zip(levels) {
       let glyph = cell_glyph(level, row, rows);
       let index = usize::from(row) * levels.len() + usize::from(bar);
       if !screen.update(index, glyph) {
         continue;
+      }
+      if let Some(c) = c.take() {
+        c.write_fg(out)?;
       }
       let m_col = bar * (BAR_WIDTH + 1) + 1;
       let m_row = rows - 1 - row + 1;

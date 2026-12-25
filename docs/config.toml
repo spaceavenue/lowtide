@@ -1,0 +1,41 @@
+# Fps the window is drawn on. Must be non-zero.
+# (1..=240)
+# fps = 60
+
+# Must be non-zero. A power of two (512, 1024, ...) is recommended to keep
+# things fast, but the FFT is fast enough regardless to not notice.
+# (256..=8192)
+# fft-size = 4096
+
+# Sample rate for the PipeWire input.
+# (44000..=192000)
+# sample-rate = 48000
+
+# Lower frequency cut-off. Frequencies lower than this will not be drawn.
+# (1..=24000)
+# low-hz = 50
+
+# Higher frequency cut-off. Frequencies higher than this will not be drawn.
+# (1..=24000)
+# high-hz = 10000
+
+# The amount of integral smoothing and "gravity" of the bars. Lower values
+# produce snappier bars.
+# (1..=99)
+# noise-reduction = 77
+
+# Theme settings. The default foreground and background match the terminal.
+# Only hex colors are supported.
+# Use either `foreground` or a gradient, not both.
+# [theme]
+# foreground = "#ffffff"
+# background = "#000000"
+
+# Gradient colors. You may have any number of stops between start and end.
+# The format for a stop is mid-n, where n is a number starting from 1.
+# Stops are blended in the order they are numbered.
+# Only start and end values are mandatory and only hex colors are supported.
+# [theme.gradient]
+# start = "#0000ff"
+# mid-1 = "#00ffff"
+# end = "#ffffff"

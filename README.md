@@ -14,7 +14,7 @@ but in Rust :)
 ## Build and Install
 
 > [!NOTE]
-> Depdendencies:
+> Dependencies:
 > - [Pipewire](https://www.pipewire.org/) (build + runtime)
 > - [Rust](https://rust-lang.org/tools/install) (1.100.x or up) (build)
 > - A `C` compiler (build)
@@ -61,18 +61,10 @@ If neither is found, `lowtide` loads with the default config
 Specify a custom location with `lowtide --config <path>`. If this file isn't
 found, it exits with an error.
 
-See the [example config](./docs/config.toml) for all current options and format
+The config is only a subset of TOML. See the [example config](./docs/config.toml) for all current options and format
 specifics.
 > Note that as new options are added, this file may lag behind because I'm
 > forgetful. Sorgy.
-
-The config is only a subset of TOML. The following returns an error:
-- Keys with special chars other than `-` and `_`. This includes whitespace, so `"some key"` doesn't work.
-- Multi-line strings/literals/arrays.
-- Floating point values.
-- Strings with escaped values other than: `\\, \", \n, \r, \t`.
-- Inline tables (like `these = { some = "hey guys", final = "jarona" }`).
-- Table arrays like `[[sorrytokeepyouwaiting]]`
 
 The order of precedence is: defaults -> config file -> CLI options.
 

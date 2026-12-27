@@ -1,3 +1,14 @@
+# Lowtide's default config.
+
+# The config is a subset of TOML. The following return an error:
+# - Keys with special chars other than `-` and `_`. This includes whitespace,
+#   so `"some key"` doesn't work.
+# - Multi-line strings/literals/arrays.
+# - Floating point values.
+# - Strings with escaped values other than: `\\, \", \n, \r, \t`.
+# - Inline tables (like `these = { some = "hey guys", final = "jarona" }`).
+# - Table arrays like `[[sorrytokeepyouwaiting]]`
+
 # Fps the window is drawn on. Must be non-zero.
 # (1..=240)
 # fps = 60
@@ -24,9 +35,10 @@
 # (1..=99)
 # noise-reduction = 77
 
-# Theme settings. The default foreground and background match the terminal.
-# Only hex colors are supported.
-# Use either `foreground` or a gradient, not both.
+# Theme settings. Note that these are not the default
+# (default foreground and background match the terminal).
+# Only hex colors are supported. Either `foreground` or a gradient is allowed,
+# not both.
 # [theme]
 # foreground = "#ffffff"
 # background = "#000000"

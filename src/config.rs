@@ -4,8 +4,7 @@ use std::num::{NonZeroU16, NonZeroUsize};
 use std::path::PathBuf;
 use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
-use clap::Parser;
+use anyhow::{Context, Result, anyhow, ensure};
 
 use crate::ui::theme::Theme;
 
@@ -35,14 +34,15 @@ pub struct Config {
 ///
 /// Returns an error if the file cannot be read or a value is not allowed.
 pub fn load() -> Result<Config> {
-  let args = cli::Args::parse();
+  let args = cli::parse()?;
   let mut config = Config::default();
 
   if let Some(path) = args.config.clone().or_else(default_config_path) {
     match std::fs::read_to_string(&path) {
-      Ok(text) => toml::parse(&text)
-        .and_then(|table| file::apply(&mut config, &table))
-        .with_context(|| format!("in {}", path.display()))?,
+      Ok(text) => {
+        let table = toml::parse(&text).map_err(|e| anyhow!("{}: {e}", path.display()))?;
+        file::apply(&mut config, &table).map_err(|e| anyhow!("{}: {e}", path.display()))?;
+      },
       Err(e) if e.kind() == ErrorKind::NotFound && args.config.is_none() => {},
       Err(e) => return Err(e).with_context(|| format!("cannot read {}", path.display())),
     }

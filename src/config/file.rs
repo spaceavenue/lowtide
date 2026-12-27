@@ -73,7 +73,7 @@ pub fn apply(config: &mut Config, table: &Table) -> Result<(), TomlError> {
         config.fft_size =
           NonZeroUsize::new(range(key, e, 256..=8192)?).unwrap_or(NonZeroUsize::MIN);
       },
-      "sample-rate" => config.sample_rate = range(key, e, 44_000..=192_000)?,
+      "sample-rate" => config.sample_rate = range(key, e, 44_000..=192_000u32)?,
       "low-hz" => config.low_hz = f32::from(range(key, e, 1..=24_000u16)?),
       "high-hz" => config.high_hz = f32::from(range(key, e, 1..=24_000u16)?),
       "noise-reduction" => {

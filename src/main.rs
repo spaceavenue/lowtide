@@ -14,7 +14,6 @@ use crate::ui::terminal::{read_input, size};
 use crate::ui::{render, terminal};
 
 fn main() -> Result<()> {
-  // before the terminal changes, so --help and errors print normally
   let config = config::load()?;
   let _guard = terminal::init()?;
   let mut out = BufWriter::with_capacity(1 << 16, stdout());
